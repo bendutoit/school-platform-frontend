@@ -17,6 +17,7 @@ import {
   Mail,
   Phone,
   Calendar,
+  Lock,
 } from "lucide-react";
 
 export const AdminPage = () => {
@@ -65,6 +66,9 @@ export const AdminPage = () => {
     totalElements: 0,
   });
 
+  // Liste des rôles système protégés
+  const systemRoles = ["ROLE_ADMIN", "ROLE_USER", "ROLE_SUPER_ADMIN"];
+
   // Charger les données au montage
   useEffect(() => {
     const loadData = async () => {
@@ -80,49 +84,53 @@ export const AdminPage = () => {
 
   // Récupérer les utilisateurs
   const fetchUsers = async (page = 0) => {
-  setLoading(true);
-  try {
-    const data = await adminApi.getUsers(page, pagination.size);
-    console.log("📥 Données brutes du backend:", data);
-    
-    // Transformer les données pour avoir des objets de rôle complets
-    const transformedUsers = data.content.map(user => {
-      // Si les rôles sont des strings, les convertir en objets
-      if (user.roles && user.roles.length > 0 && typeof user.roles[0] === 'string') {
-        user.roles = user.roles.map(roleName => {
-          // Chercher le rôle correspondant dans la liste
-          const matchingRole = roles.find(r => r.name === roleName);
-          if (matchingRole) {
-            return matchingRole;
-          }
-          // Si pas trouvé, créer un objet temporaire
-          return { 
-            id: roleName, 
-            name: roleName 
-          };
-        });
-      }
-      
-      return user;
-    });
-    
-    console.log("🔄 Utilisateurs transformés:", transformedUsers);
-    setUsers(transformedUsers);
-    
-    setPagination({
-      page: data.number || 0,
-      size: data.size || 10,
-      totalPages: data.totalPages || 0,
-      totalElements: data.totalElements || 0
-    });
-    setError(null);
-  } catch (err) {
-    setError('Erreur lors du chargement des utilisateurs');
-    console.error(err);
-  } finally {
-    setLoading(false);
-  }
-};
+    setLoading(true);
+    try {
+      const data = await adminApi.getUsers(page, pagination.size);
+      console.log("📥 Données brutes du backend:", data);
+
+      // Transformer les données pour avoir des objets de rôle complets
+      const transformedUsers = data.content.map((user) => {
+        // Si les rôles sont des strings, les convertir en objets
+        if (
+          user.roles &&
+          user.roles.length > 0 &&
+          typeof user.roles[0] === "string"
+        ) {
+          user.roles = user.roles.map((roleName) => {
+            // Chercher le rôle correspondant dans la liste
+            const matchingRole = roles.find((r) => r.name === roleName);
+            if (matchingRole) {
+              return matchingRole;
+            }
+            // Si pas trouvé, créer un objet temporaire
+            return {
+              id: roleName,
+              name: roleName,
+            };
+          });
+        }
+
+        return user;
+      });
+
+      console.log("🔄 Utilisateurs transformés:", transformedUsers);
+      setUsers(transformedUsers);
+
+      setPagination({
+        page: data.number || 0,
+        size: data.size || 10,
+        totalPages: data.totalPages || 0,
+        totalElements: data.totalElements || 0,
+      });
+      setError(null);
+    } catch (err) {
+      setError("Erreur lors du chargement des utilisateurs");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Récupérer les rôles
   const fetchRoles = async () => {
@@ -136,94 +144,94 @@ export const AdminPage = () => {
     }
   };
 
+  // Vérifier si un rôle est système
+  const isSystemRole = (roleName) => {
+    return systemRoles.includes(roleName);
+  };
+
   // Gérer la création/modification d'utilisateur
- const handleUserSubmit = async (e) => {
-  e.preventDefault();
-  setLoading(true);
-  setError(null);
-  
-  try {
-    // Nettoyer les IDs des rôles
-    const cleanRoleIds = userForm.roles
-      .filter(id => id !== null && id !== undefined && !isNaN(id))
-      .map(id => Number(id));
-    
-    console.log("🔍 IDs des rôles nettoyés:", cleanRoleIds);
-    
-    // Option 1: Si le backend attend "roleIds"
-    const userData = {
-      id: editingUser ? editingUser.id : null,
-      username: userForm.username,
-      email: userForm.email,
-      firstName: userForm.firstName,
-      lastName: userForm.lastName,
-      phone: userForm.phone || '',
-      roleIds: cleanRoleIds,  // ← Changement important ici
-    };
+  const handleUserSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
 
-    // Option 2: Si le backend attend "roles" mais avec une structure différente
-    // const userData = {
-    //   id: editingUser ? editingUser.id : null,
-    //   username: userForm.username,
-    //   email: userForm.email,
-    //   firstName: userForm.firstName,
-    //   lastName: userForm.lastName,
-    //   phone: userForm.phone || '',
-    //   roles: cleanRoleIds.map(id => ({ id })),  // Tableau d'objets avec id
-    // };
+    try {
+      // Nettoyer les IDs des rôles
+      const cleanRoleIds = userForm.roles
+        .filter((id) => id !== null && id !== undefined && !isNaN(id))
+        .map((id) => Number(id));
 
-    // Ajouter le mot de passe seulement pour la création
-    if (!editingUser) {
-      if (userForm.password !== userForm.confirmPassword) {
-        setError('Les mots de passe ne correspondent pas');
-        setLoading(false);
-        return;
+      console.log("🔍 IDs des rôles nettoyés:", cleanRoleIds);
+
+      const userData = {
+        id: editingUser ? editingUser.id : null,
+        username: userForm.username,
+        email: userForm.email,
+        firstName: userForm.firstName,
+        lastName: userForm.lastName,
+        phone: userForm.phone || "",
+        roleIds: cleanRoleIds,
+      };
+
+      // Ajouter le mot de passe seulement pour la création
+      if (!editingUser) {
+        if (userForm.password !== userForm.confirmPassword) {
+          setError("Les mots de passe ne correspondent pas");
+          setLoading(false);
+          return;
+        }
+        userData.password = userForm.password;
       }
-      userData.password = userForm.password;
-    }
 
-    console.log("📤 Données envoyées au backend:", JSON.stringify(userData, null, 2));
+      console.log(
+        "📤 Données envoyées au backend:",
+        JSON.stringify(userData, null, 2),
+      );
 
-    let response;
-    if (editingUser) {
-      console.log("🔄 Modification utilisateur ID:", editingUser.id);
-      response = await adminApi.updateUser(editingUser.id, userData);
-    } else {
-      console.log("➕ Création utilisateur");
-      response = await adminApi.createUser(userData);
+      let response;
+      if (editingUser) {
+        console.log("🔄 Modification utilisateur ID:", editingUser.id);
+        response = await adminApi.updateUser(editingUser.id, userData);
+      } else {
+        console.log("➕ Création utilisateur");
+        response = await adminApi.createUser(userData);
+      }
+
+      console.log("✅ Réponse du backend:", response);
+      setSuccess(
+        editingUser
+          ? "Utilisateur modifié avec succès"
+          : "Utilisateur créé avec succès",
+      );
+
+      // Réinitialiser et fermer la modale
+      resetUserForm();
+      setShowUserModal(false);
+
+      // Recharger la liste
+      await fetchUsers();
+
+      setTimeout(() => setSuccess(null), 3000);
+    } catch (err) {
+      console.error("❌ Erreur complète:", err);
+
+      if (err.response) {
+        console.error("Status:", err.response.status);
+        console.error("Données d'erreur:", err.response.data);
+
+        let errorMessage =
+          err.response.data?.message ||
+          err.response.data?.error ||
+          JSON.stringify(err.response.data);
+
+        setError(`Erreur ${err.response.status}: ${errorMessage}`);
+      } else {
+        setError(err.message || "Une erreur est survenue");
+      }
+    } finally {
+      setLoading(false);
     }
-    
-    console.log("✅ Réponse du backend:", response);
-    setSuccess(editingUser ? 'Utilisateur modifié avec succès' : 'Utilisateur créé avec succès');
-    
-    // Réinitialiser et fermer la modale
-    resetUserForm();
-    setShowUserModal(false);
-    
-    // Recharger la liste
-    await fetchUsers();
-    
-    setTimeout(() => setSuccess(null), 3000);
-    
-  } catch (err) {
-    console.error("❌ Erreur complète:", err);
-    
-    if (err.response) {
-      console.error("Status:", err.response.status);
-      console.error("Données d'erreur:", err.response.data);
-      
-      let errorMessage = err.response.data?.message || 
-                         err.response.data?.error || 
-                         JSON.stringify(err.response.data);
-      
-      setError(`Erreur ${err.response.status}: ${errorMessage}`);
-    } else {
-      setError(err.message || 'Une erreur est survenue');
-    }
-  } finally {
-    setLoading(false);
-  }
-};
+  };
 
   // Gérer la création/modification de rôle
   const handleRoleSubmit = async (e) => {
@@ -232,6 +240,13 @@ export const AdminPage = () => {
     setError(null);
 
     try {
+      // Vérifier si c'est un rôle système et qu'on essaie de le modifier
+      if (editingRole && isSystemRole(editingRole.name)) {
+        setError("Les rôles système (ADMIN, USER) ne peuvent pas être modifiés");
+        setLoading(false);
+        return;
+      }
+
       // Préparer les données du rôle
       const roleData = {
         name: roleForm.name.startsWith("ROLE_")
@@ -257,7 +272,13 @@ export const AdminPage = () => {
       setTimeout(() => setSuccess(null), 3000);
     } catch (err) {
       console.error("Erreur lors de la soumission du rôle:", err);
-      setError(err.response?.data?.message || "Une erreur est survenue");
+      
+      // Gérer spécifiquement l'erreur de rôle système
+      if (err.response?.data?.message?.includes("Cannot modify system role")) {
+        setError("Les rôles système ne peuvent pas être modifiés");
+      } else {
+        setError(err.response?.data?.message || "Une erreur est survenue");
+      }
     } finally {
       setLoading(false);
     }
@@ -297,7 +318,13 @@ export const AdminPage = () => {
   };
 
   // Supprimer un rôle
-  const handleDeleteRole = async (roleId) => {
+  const handleDeleteRole = async (roleId, roleName) => {
+    // Empêcher la suppression des rôles système
+    if (isSystemRole(roleName)) {
+      setError("Les rôles système ne peuvent pas être supprimés");
+      return;
+    }
+
     if (window.confirm("Êtes-vous sûr de vouloir supprimer ce rôle ?")) {
       try {
         await adminApi.deleteRole(roleId);
@@ -335,61 +362,81 @@ export const AdminPage = () => {
   };
 
   // Ouvrir la modale d'édition d'utilisateur
- const openEditUser = (user) => {
-  console.log("📝 Édition de l'utilisateur:", user);
-  console.log("📋 Rôles disponibles:", roles);
-  
-  // Extraire correctement les IDs des rôles
-  let roleIds = [];
-  
-  if (user.roles && Array.isArray(user.roles)) {
-    roleIds = user.roles
-      .map(role => {
-        // Si le rôle est un objet avec un ID
-        if (typeof role === 'object' && role !== null && role.id) {
-          console.log(`✅ Rôle objet trouvé: ${role.name} (ID: ${role.id})`);
-          return role.id;
-        }
-        
-        // Si le rôle est un string (ex: "ROLE_USER")
-        if (typeof role === 'string') {
-          console.log(`🔍 Recherche de l'ID pour le rôle: ${role}`);
-          // Chercher dans la liste des rôles
-          const foundRole = roles.find(r => 
-            r.name === role || 
-            r.name === `ROLE_${role}` || 
-            r.name.replace('ROLE_', '') === role.replace('ROLE_', '')
-          );
-          
-          if (foundRole) {
-            console.log(`✅ Rôle trouvé: ${foundRole.name} (ID: ${foundRole.id})`);
-            return foundRole.id;
-          } else {
-            console.warn(`⚠️ Rôle non trouvé dans la liste: ${role}`);
-            return null;
+  const openEditUser = (user) => {
+    console.log("📝 Édition de l'utilisateur:", user);
+    console.log("📋 Rôles disponibles:", roles);
+
+    // Extraire correctement les IDs des rôles
+    let roleIds = [];
+
+    if (user.roles && Array.isArray(user.roles)) {
+      roleIds = user.roles
+        .map((role) => {
+          // Si le rôle est un objet avec un ID
+          if (typeof role === "object" && role !== null && role.id) {
+            console.log(`✅ Rôle objet trouvé: ${role.name} (ID: ${role.id})`);
+            return role.id;
           }
-        }
-        
-        return null;
-      })
-      .filter(id => id !== null && id !== undefined);
-  }
-  
-  console.log("✅ IDs des rôles extraits (finaux):", roleIds);
-  
-  setEditingUser(user);
-  setUserForm({
-    username: user.username,
-    email: user.email,
-    firstName: user.firstName || '',
-    lastName: user.lastName || '',
-    phone: user.phone || '',
-    roles: roleIds,
-    password: '',
-    confirmPassword: ''
-  });
-  setShowUserModal(true);
-};
+
+          // Si le rôle est un string (ex: "ROLE_USER")
+          if (typeof role === "string") {
+            console.log(`🔍 Recherche de l'ID pour le rôle: ${role}`);
+            // Chercher dans la liste des rôles
+            const foundRole = roles.find(
+              (r) =>
+                r.name === role ||
+                r.name === `ROLE_${role}` ||
+                r.name.replace("ROLE_", "") === role.replace("ROLE_", ""),
+            );
+
+            if (foundRole) {
+              console.log(
+                `✅ Rôle trouvé: ${foundRole.name} (ID: ${foundRole.id})`,
+              );
+              return foundRole.id;
+            } else {
+              console.warn(`⚠️ Rôle non trouvé dans la liste: ${role}`);
+              return null;
+            }
+          }
+
+          return null;
+        })
+        .filter((id) => id !== null && id !== undefined);
+    }
+
+    console.log("✅ IDs des rôles extraits (finaux):", roleIds);
+
+    setEditingUser(user);
+    setUserForm({
+      username: user.username,
+      email: user.email,
+      firstName: user.firstName || "",
+      lastName: user.lastName || "",
+      phone: user.phone || "",
+      roles: roleIds,
+      password: "",
+      confirmPassword: "",
+    });
+    setShowUserModal(true);
+  };
+
+  // Ouvrir la modale d'édition de rôle
+  const openEditRole = (role) => {
+    // Empêcher la modification des rôles système
+    if (isSystemRole(role.name)) {
+      setError("Les rôles système ne peuvent pas être modifiés");
+      return;
+    }
+
+    setEditingRole(role);
+    setRoleForm({
+      name: role.name.replace("ROLE_", ""),
+      description: role.description || "",
+      permissions: role.permissions || [],
+    });
+    setShowRoleModal(true);
+  };
 
   // Filtrer les utilisateurs
   const filteredUsers = users.filter((user) => {
@@ -450,7 +497,6 @@ export const AdminPage = () => {
         } else if (displayRole === "USER") {
           badgeClass += " role-user";
         } else if (displayRole === "MANAGER") {
-          // Ajout du rôle MANAGER
           badgeClass += " role-manager";
         } else if (displayRole === "TEACHER" || displayRole === "PROFESSEUR") {
           badgeClass += " role-teacher";
@@ -734,48 +780,62 @@ export const AdminPage = () => {
 
             {/* Liste des rôles */}
             <div className="roles-grid">
-              {roles.map((role) => (
-                <div key={role.id} className="role-card">
-                  <div className="role-card-header">
-                    <h3>{role.name.replace("ROLE_", "")}</h3>
-                    <div className="role-actions">
-                      <button
-                        className="btn-icon"
-                        onClick={() => {
-                          setEditingRole(role);
-                          setRoleForm({
-                            name: role.name,
-                            description: role.description,
-                            permissions: role.permissions,
-                          });
-                          setShowRoleModal(true);
-                        }}
-                      >
-                        <Edit2 size={16} />
-                      </button>
-                      <button
-                        className="btn-icon delete"
-                        onClick={() => handleDeleteRole(role.id)}
-                      >
-                        <Trash2 size={16} />
-                      </button>
+              {roles.map((role) => {
+                const isSystem = isSystemRole(role.name);
+                
+                return (
+                  <div key={role.id} className={`role-card ${isSystem ? 'system-role' : ''}`}>
+                    <div className="role-card-header">
+                      <h3>
+                        {role.name.replace("ROLE_", "")}
+                        {isSystem && <Lock size={14} className="system-lock" />}
+                      </h3>
+                      <div className="role-actions">
+                        <button
+                          className={`btn-icon ${isSystem ? 'disabled' : ''}`}
+                          onClick={() => openEditRole(role)}
+                          disabled={isSystem}
+                          title={isSystem ? "Les rôles système ne peuvent pas être modifiés" : "Modifier"}
+                        >
+                          <Edit2 size={16} />
+                        </button>
+                        <button
+                          className={`btn-icon delete ${isSystem ? 'disabled' : ''}`}
+                          onClick={() => handleDeleteRole(role.id, role.name)}
+                          disabled={isSystem}
+                          title={isSystem ? "Les rôles système ne peuvent pas être supprimés" : "Supprimer"}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
                     </div>
+                    <p className="role-description">{role.description}</p>
+                    <div className="permissions-list">
+                      <h4>Permissions :</h4>
+                      {role.permissions && role.permissions.length > 0 ? (
+                        role.permissions.map((perm, index) => (
+                          <span key={index} className="permission-badge">
+                            {perm}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="permission-badge permission-none">
+                          Aucune permission
+                        </span>
+                      )}
+                    </div>
+                    <div className="role-stats">
+                      <Users size={14} />
+                      <span>{role.userCount || 0} utilisateurs</span>
+                    </div>
+                    {isSystem && (
+                      <div className="system-badge">
+                        Rôle système - Protégé
+                      </div>
+                    )}
                   </div>
-                  <p className="role-description">{role.description}</p>
-                  <div className="permissions-list">
-                    <h4>Permissions :</h4>
-                    {role.permissions?.map((perm) => (
-                      <span key={perm} className="permission-badge">
-                        {perm}
-                      </span>
-                    ))}
-                  </div>
-                  <div className="role-stats">
-                    <Users size={14} />
-                    <span>{role.userCount || 0} utilisateurs</span>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
@@ -948,7 +1008,10 @@ export const AdminPage = () => {
               <h2>{editingRole ? "Modifier" : "Créer"} un rôle</h2>
               <button
                 className="close-button"
-                onClick={() => setShowRoleModal(false)}
+                onClick={() => {
+                  resetRoleForm();
+                  setShowRoleModal(false);
+                }}
               >
                 <X size={20} />
               </button>
@@ -965,7 +1028,13 @@ export const AdminPage = () => {
                   }
                   placeholder="Ex: ADMIN, USER"
                   required
+                  disabled={editingRole} // Désactiver la modification du nom pour un rôle existant
                 />
+                {editingRole && (
+                  <small className="form-hint">
+                    Le nom d'un rôle ne peut pas être modifié
+                  </small>
+                )}
               </div>
 
               <div className="form-group">

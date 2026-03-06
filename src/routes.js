@@ -10,8 +10,31 @@ export const AppRoutes = () => (
   <Routes>
     <Route path="/login" element={<LoginPage />} />
     <Route path="/unauthorized" element={<UnauthorizedPage />} />
-    <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
-    <Route path="/admin" element={<ProtectedRoute allowedRoles={['ROLE_ADMIN']}><AdminPage /></ProtectedRoute>} />
+    
+    {/* Routes protégées pour tous les utilisateurs authentifiés */}
+    <Route 
+      path="/dashboard" 
+      element={
+        <ProtectedRoute>
+          <DashboardPage />
+        </ProtectedRoute>
+      } 
+    />
+    
+    {/* Route admin accessible uniquement aux administrateurs */}
+    <Route 
+      path="/admin" 
+      element={
+        <ProtectedRoute allowedRoles={['ROLE_ADMIN', 'ROLE_SUPER_ADMIN']}>
+          <AdminPage />
+        </ProtectedRoute>
+      } 
+    />
+    
+    {/* Redirection par défaut */}
     <Route path="/" element={<Navigate to="/dashboard" replace />} />
+    
+    {/* Optionnel : Route pour les pages non trouvées */}
+    <Route path="*" element={<Navigate to="/dashboard" replace />} />
   </Routes>
 );

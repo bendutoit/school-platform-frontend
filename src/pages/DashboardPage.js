@@ -1,254 +1,368 @@
-import React, { useState } from 'react';
-import { useAuth } from '../hooks/useAuth';
+import React, { useState, useEffect } from "react";
+import { useAuth } from "../hooks/useAuth";
+import { useNavigate } from "react-router-dom";
+import "./DashboardPage.css";
 import {
-  FiHome,
-  FiUsers,
-  FiSettings,
-  FiBarChart2,
-  FiMail,
-  FiCalendar,
-  FiLogOut,
-  FiBell,
-  FiSearch,
-  FiMenu,
-  FiX,
-  FiUser,
-  FiActivity,
-  FiDollarSign,
-  FiShoppingBag
-} from 'react-icons/fi';
-import './DashboardPage.css';
+  LayoutDashboard,
+  Users,
+  BookOpen,
+  Calendar,
+  Settings,
+  LogOut,
+  Bell,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  Shield,
+  BarChart3,
+  Menu,
+  X,
+  Home,
+  UserCircle,
+  HelpCircle,
+  FileText,
+  MessageSquare,
+  Shield as ShieldIcon, // Import pour l'icône admin
+} from "lucide-react";
 
 export const DashboardPage = () => {
   const { state, logout } = useAuth();
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const navigate = useNavigate();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("dashboard");
+  const [notifications, setNotifications] = useState(3);
+  
+  // Vérifier si l'utilisateur est admin (adaptez selon votre logique)
+  const isAdmin = state.user?.roles?.some(role => 
+    role === "ROLE_ADMIN" || 
+    role === "ADMIN" || 
+    role === "ROLE_SUPER_ADMIN" || 
+    role === "SUPER_ADMIN"
+  );
 
-  // Données statistiques (simulées)
-  const stats = [
-    { title: 'Revenus totaux', value: '$45,231', change: '+12.5%', icon: FiDollarSign, color: '#10b981' },
-    { title: 'Utilisateurs', value: '2,345', change: '+23.1%', icon: FiUsers, color: '#3b82f6' },
-    { title: 'Commandes', value: '1,234', change: '+18.7%', icon: FiShoppingBag, color: '#f59e0b' },
-    { title: 'Activité', value: '89%', change: '+4.3%', icon: FiActivity, color: '#8b5cf6' },
-  ];
-
-  // Données des activités récentes
-  const recentActivities = [
-    { id: 1, user: 'Jean Dupont', action: 'a effectué un achat', time: 'Il y a 5 minutes', amount: '$129.99' },
-    { id: 2, user: 'Marie Martin', action: 's\'est inscrite', time: 'Il y a 15 minutes', amount: null },
-    { id: 3, user: 'Pierre Durand', action: 'a mis à jour son profil', time: 'Il y a 1 heure', amount: null },
-    { id: 4, user: 'Sophie Bernard', action: 'a commandé', time: 'Il y a 2 heures', amount: '$79.50' },
-    { id: 5, user: 'Lucas Petit', action: 'a laissé un avis', time: 'Il y a 3 heures', amount: null },
-  ];
-
-  // Menu de navigation
-  const menuItems = [
-    { id: 'dashboard', label: 'Tableau de bord', icon: FiHome },
-    { id: 'users', label: 'Utilisateurs', icon: FiUsers },
-    { id: 'analytics', label: 'Analytiques', icon: FiBarChart2 },
-    { id: 'messages', label: 'Messages', icon: FiMail, badge: 3 },
-    { id: 'calendar', label: 'Calendrier', icon: FiCalendar },
-    { id: 'settings', label: 'Paramètres', icon: FiSettings },
-  ];
-
-  const toggleSidebar = () => {
-    setIsSidebarOpen(!isSidebarOpen);
+  // Données simulées pour les statistiques
+  const stats = {
+    totalStudents: 1234,
+    activeCourses: 45,
+    pendingTasks: 23,
+    completionRate: 78
   };
 
+  // Gérer la déconnexion
   const handleLogout = async () => {
-    if (window.confirm('Êtes-vous sûr de vouloir vous déconnecter ?')) {
+    try {
       await logout();
+      navigate("/login");
+    } catch (error) {
+      console.error("Erreur lors de la déconnexion:", error);
     }
   };
 
-  // Rendu du contenu principal selon l'onglet actif
-  const renderContent = () => {
-    switch (activeTab) {
-      case 'dashboard':
-        return (
-          <>
-            {/* Cartes de statistiques */}
-            <div className="stats-grid">
-              {stats.map((stat, index) => (
-                <div key={index} className="stat-card">
-                  <div className="stat-header">
-                    <div className="stat-icon" style={{ backgroundColor: `${stat.color}20`, color: stat.color }}>
-                      <stat.icon size={24} />
-                    </div>
-                    <span className="stat-change" style={{ color: stat.change.startsWith('+') ? '#10b981' : '#ef4444' }}>
-                      {stat.change}
-                    </span>
-                  </div>
-                  <div className="stat-content">
-                    <h3 className="stat-title">{stat.title}</h3>
-                    <p className="stat-value">{stat.value}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+  // Navigation vers la page admin
+  const goToAdmin = () => {
+    navigate("/admin");
+  };
 
-            {/* Graphiques et activités */}
-            <div className="dashboard-grid">
-              {/* Graphique d'activité (simulé) */}
-              <div className="dashboard-card chart-card">
-                <div className="card-header">
-                  <h3>Aperçu des activités</h3>
-                  <select className="card-select">
-                    <option>Cette semaine</option>
-                    <option>Ce mois</option>
-                    <option>Cette année</option>
-                  </select>
-                </div>
-                <div className="chart-container">
-                  <div className="chart-bars">
-                    {[65, 45, 75, 55, 85, 70, 60].map((height, index) => (
-                      <div key={index} className="chart-bar-wrapper">
-                        <div 
-                          className="chart-bar" 
-                          style={{ 
-                            height: `${height}%`,
-                            backgroundColor: `hsl(${index * 30}, 70%, 60%)`
-                          }}
-                        />
-                        <span className="chart-label">
-                          {['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'][index]}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Activités récentes */}
-              <div className="dashboard-card activities-card">
-                <div className="card-header">
-                  <h3>Activités récentes</h3>
-                  <button className="view-all-btn">Voir tout</button>
-                </div>
-                <div className="activities-list">
-                  {recentActivities.map((activity) => (
-                    <div key={activity.id} className="activity-item">
-                      <div className="activity-avatar">
-                        {activity.user.charAt(0)}
-                      </div>
-                      <div className="activity-details">
-                        <p className="activity-text">
-                          <strong>{activity.user}</strong> {activity.action}
-                        </p>
-                        <p className="activity-time">{activity.time}</p>
-                      </div>
-                      {activity.amount && (
-                        <span className="activity-amount">{activity.amount}</span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </>
-        );
-      case 'users':
-        return <div className="coming-soon">Page Utilisateurs en cours de développement</div>;
-      case 'analytics':
-        return <div className="coming-soon">Page Analytiques en cours de développement</div>;
-      case 'messages':
-        return <div className="coming-soon">Page Messages en cours de développement</div>;
-      case 'calendar':
-        return <div className="coming-soon">Page Calendrier en cours de développement</div>;
-      case 'settings':
-        return <div className="coming-soon">Page Paramètres en cours de développement</div>;
-      default:
-        return null;
+  // Navigation vers les différentes sections
+  const navigateTo = (tab) => {
+    setActiveTab(tab);
+    if (tab === "dashboard") {
+      navigate("/dashboard");
+    } else if (tab === "admin") {
+      navigate("/admin");
+    } else {
+      // Pour les autres onglets, vous pouvez définir d'autres routes
+      console.log(`Navigation vers ${tab}`);
     }
+    if (mobileMenuOpen) setMobileMenuOpen(false);
+  };
+
+  // Obtenir l'initiale pour l'avatar
+  const getUserInitials = () => {
+    if (state.user?.firstName && state.user?.lastName) {
+      return `${state.user.firstName[0]}${state.user.lastName[0]}`.toUpperCase();
+    }
+    return state.user?.username?.[0]?.toUpperCase() || "U";
   };
 
   return (
-    <div className={`dashboard ${!isSidebarOpen ? 'sidebar-collapsed' : ''}`}>
+    <div className={`dashboard ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
+      {/* Overlay pour mobile */}
+      {mobileMenuOpen && (
+        <div className="mobile-overlay" onClick={() => setMobileMenuOpen(false)} />
+      )}
+
       {/* Sidebar */}
-      <aside className={`sidebar ${!isSidebarOpen ? 'collapsed' : ''}`}>
+      <aside className={`sidebar ${mobileMenuOpen ? "mobile-open" : ""}`}>
         <div className="sidebar-header">
           <div className="logo">
-            <span className="logo-icon">⚡</span>
-            {isSidebarOpen && <span className="logo-text">Dashboard Pro</span>}
+            <span className="logo-icon">📚</span>
+            {!sidebarCollapsed && <span className="logo-text">EduSchool</span>}
           </div>
-          <button className="sidebar-toggle" onClick={toggleSidebar}>
-            {isSidebarOpen ? <FiX size={20} /> : <FiMenu size={20} />}
+          <button
+            className="sidebar-toggle"
+            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+          >
+            {sidebarCollapsed ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
           </button>
         </div>
 
         <nav className="sidebar-nav">
-          {menuItems.map((item) => (
+          <button
+            className={`nav-item ${activeTab === "dashboard" ? "active" : ""}`}
+            onClick={() => navigateTo("dashboard")}
+          >
+            <LayoutDashboard size={20} />
+            {!sidebarCollapsed && <span className="nav-label">Tableau de bord</span>}
+          </button>
+
+          <button
+            className={`nav-item ${activeTab === "courses" ? "active" : ""}`}
+            onClick={() => navigateTo("courses")}
+          >
+            <BookOpen size={20} />
+            {!sidebarCollapsed && <span className="nav-label">Cours</span>}
+          </button>
+
+          <button
+            className={`nav-item ${activeTab === "students" ? "active" : ""}`}
+            onClick={() => navigateTo("students")}
+          >
+            <Users size={20} />
+            {!sidebarCollapsed && <span className="nav-label">Étudiants</span>}
+          </button>
+
+          <button
+            className={`nav-item ${activeTab === "calendar" ? "active" : ""}`}
+            onClick={() => navigateTo("calendar")}
+          >
+            <Calendar size={20} />
+            {!sidebarCollapsed && <span className="nav-label">Calendrier</span>}
+          </button>
+
+          <button
+            className={`nav-item ${activeTab === "messages" ? "active" : ""}`}
+            onClick={() => navigateTo("messages")}
+          >
+            <MessageSquare size={20} />
+            {!sidebarCollapsed && <span className="nav-label">Messages</span>}
+            {!sidebarCollapsed && <span className="nav-badge">3</span>}
+          </button>
+
+          {/* BOUTON ADMIN - N'apparaît que pour les admins */}
+          {isAdmin && (
             <button
-              key={item.id}
-              className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
-              onClick={() => setActiveTab(item.id)}
+              className={`nav-item admin-item ${activeTab === "admin" ? "active" : ""}`}
+              onClick={goToAdmin}
             >
-              <item.icon size={20} />
-              {isSidebarOpen && (
-                <>
-                  <span className="nav-label">{item.label}</span>
-                  {item.badge && <span className="nav-badge">{item.badge}</span>}
-                </>
-              )}
+              <ShieldIcon size={20} />
+              {!sidebarCollapsed && <span className="nav-label">Administration</span>}
+              {!sidebarCollapsed && <span className="nav-badge admin">Admin</span>}
             </button>
-          ))}
+          )}
+
+          <button
+            className={`nav-item ${activeTab === "settings" ? "active" : ""}`}
+            onClick={() => navigateTo("settings")}
+          >
+            <Settings size={20} />
+            {!sidebarCollapsed && <span className="nav-label">Paramètres</span>}
+          </button>
         </nav>
 
         <div className="sidebar-footer">
           <div className="user-info">
             <div className="user-avatar">
-              {state.user?.username?.charAt(0).toUpperCase()}
+              {getUserInitials()}
             </div>
-            {isSidebarOpen && (
+            {!sidebarCollapsed && (
               <div className="user-details">
-                <p className="user-name">{state.user?.username}</p>
-                <p className="user-role">{state.user?.roles?.[0] || 'Utilisateur'}</p>
+                <div className="user-name">
+                  {state.user?.firstName || state.user?.username}
+                </div>
+                <div className="user-role">
+                  {state.user?.roles?.map(r => r.replace("ROLE_", "")).join(", ")}
+                </div>
               </div>
             )}
           </div>
           <button className="logout-btn" onClick={handleLogout} title="Déconnexion">
-            <FiLogOut size={20} />
+            <LogOut size={20} />
           </button>
         </div>
       </aside>
 
       {/* Main Content */}
       <main className="main-content">
-        {/* Top Header */}
         <header className="main-header">
+          <button 
+            className="mobile-menu-btn"
+            onClick={() => setMobileMenuOpen(true)}
+          >
+            <Menu size={24} />
+          </button>
+
           <div className="header-search">
-            <FiSearch size={20} className="search-icon" />
+            <Search size={18} className="search-icon" />
             <input type="text" placeholder="Rechercher..." />
           </div>
+
           <div className="header-actions">
             <button className="notification-btn">
-              <FiBell size={20} />
-              <span className="notification-badge">3</span>
+              <Bell size={20} />
+              {notifications > 0 && (
+                <span className="notification-badge">{notifications}</span>
+              )}
             </button>
+
+            {/* Profil utilisateur avec badge admin si applicable */}
             <div className="profile-menu">
               <div className="profile-trigger">
                 <div className="profile-avatar">
-                  {state.user?.username?.charAt(0).toUpperCase()}
+                  {getUserInitials()}
                 </div>
-                <span className="profile-name">{state.user?.username}</span>
+                <span className="profile-name">
+                  {state.user?.firstName || state.user?.username}
+                </span>
+                {isAdmin && (
+                  <span className="admin-badge" title="Administrateur">
+                    <ShieldIcon size={16} />
+                  </span>
+                )}
               </div>
             </div>
           </div>
         </header>
 
-        {/* Page Content */}
         <div className="content-wrapper">
+          {/* Votre contenu du tableau de bord ici */}
           <div className="content-header">
             <h1 className="page-title">
-              {menuItems.find(item => item.id === activeTab)?.label || 'Tableau de bord'}
+              {activeTab === "dashboard" && "Tableau de bord"}
+              {activeTab === "admin" && "Administration"}
             </h1>
-            <button className="action-btn">
-              <FiBarChart2 size={16} />
-              Exporter les données
-            </button>
+            
+            {/* BOUTON ADMIN DANS L'EN-TÊTE - Option alternative */}
+            {isAdmin && activeTab !== "admin" && (
+              <button className="admin-quick-btn" onClick={goToAdmin}>
+                <ShieldIcon size={18} />
+                Accéder à l'administration
+              </button>
+            )}
           </div>
 
-          {renderContent()}
+          {/* Statistiques */}
+          <div className="stats-grid">
+            <div className="stat-card">
+              <div className="stat-header">
+                <div className="stat-icon" style={{ backgroundColor: 'rgba(59, 130, 246, 0.1)' }}>
+                  <Users size={24} color="#3b82f6" />
+                </div>
+                <span className="stat-change">+12%</span>
+              </div>
+              <div className="stat-title">Étudiants</div>
+              <div className="stat-value">{stats.totalStudents}</div>
+            </div>
+
+            <div className="stat-card">
+              <div className="stat-header">
+                <div className="stat-icon" style={{ backgroundColor: 'rgba(16, 185, 129, 0.1)' }}>
+                  <BookOpen size={24} color="#10b981" />
+                </div>
+                <span className="stat-change">+5%</span>
+              </div>
+              <div className="stat-title">Cours actifs</div>
+              <div className="stat-value">{stats.activeCourses}</div>
+            </div>
+
+            <div className="stat-card">
+              <div className="stat-header">
+                <div className="stat-icon" style={{ backgroundColor: 'rgba(245, 158, 11, 0.1)' }}>
+                  <Calendar size={24} color="#f59e0b" />
+                </div>
+                <span className="stat-change">-3%</span>
+              </div>
+              <div className="stat-title">Tâches en attente</div>
+              <div className="stat-value">{stats.pendingTasks}</div>
+            </div>
+
+            <div className="stat-card">
+              <div className="stat-header">
+                <div className="stat-icon" style={{ backgroundColor: 'rgba(139, 92, 246, 0.1)' }}>
+                  <BarChart3 size={24} color="#8b5cf6" />
+                </div>
+                <span className="stat-change">+8%</span>
+              </div>
+              <div className="stat-title">Taux de complétion</div>
+              <div className="stat-value">{stats.completionRate}%</div>
+            </div>
+          </div>
+
+          {/* Grille du dashboard */}
+          <div className="dashboard-grid">
+            <div className="dashboard-card">
+              <div className="card-header">
+                <h3>Activités récentes</h3>
+                <button className="view-all-btn">Voir tout</button>
+              </div>
+              <div className="activities-list">
+                <div className="activity-item">
+                  <div className="activity-avatar">JD</div>
+                  <div className="activity-details">
+                    <div className="activity-text">
+                      <strong>Jean Dupont</strong> a terminé le cours "Mathématiques"
+                    </div>
+                    <div className="activity-time">Il y a 5 minutes</div>
+                  </div>
+                </div>
+                <div className="activity-item">
+                  <div className="activity-avatar">MM</div>
+                  <div className="activity-details">
+                    <div className="activity-text">
+                      <strong>Marie Martin</strong> a rejoint la classe
+                    </div>
+                    <div className="activity-time">Il y a 2 heures</div>
+                  </div>
+                </div>
+                <div className="activity-item">
+                  <div className="activity-avatar">PL</div>
+                  <div className="activity-details">
+                    <div className="activity-text">
+                      <strong>Pierre Lambert</strong> a soumis un devoir
+                    </div>
+                    <div className="activity-time">Il y a 3 heures</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="dashboard-card">
+              <div className="card-header">
+                <h3>Prochains événements</h3>
+                <select className="card-select">
+                  <option>Cette semaine</option>
+                  <option>Ce mois</option>
+                </select>
+              </div>
+              <div className="activities-list">
+                <div className="activity-item">
+                  <Calendar size={16} color="#3b82f6" />
+                  <div className="activity-details">
+                    <div className="activity-text">Cours de mathématiques</div>
+                    <div className="activity-time">Demain, 10:00</div>
+                  </div>
+                </div>
+                <div className="activity-item">
+                  <Calendar size={16} color="#10b981" />
+                  <div className="activity-details">
+                    <div className="activity-text">Réunion des professeurs</div>
+                    <div className="activity-time">Vendredi, 14:00</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </main>
     </div>
